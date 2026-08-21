@@ -1,6 +1,7 @@
 package com.charge.backend.service;
 
 import com.charge.backend.domain.Exercise;
+import com.charge.backend.domain.ExercisePhase;
 import com.charge.backend.domain.TrainingSession;
 import com.charge.backend.domain.User;
 import com.charge.backend.dto.ExerciseDtos.CreateExerciseRequest;
@@ -46,14 +47,21 @@ public class ExerciseService {
 
         Exercise exercise = Exercise.builder()
                 .title(request.title())
+                .referenceExerciseName(blank(request.referenceExerciseName()))
                 .sets(request.sets())
                 .reps(request.reps())
                 .tempo(request.tempo())
+                .regime(request.regime())
+                .isoHoldSeconds(request.isoHoldSeconds())
+                .repsPerCluster(request.repsPerCluster())
+                .intraRestSeconds(request.intraRestSeconds())
                 .loadKg(request.loadKg())
                 .videoUrl(request.videoUrl())
+                .consigne(request.consigne())
                 .scheduledFor(request.scheduledFor())
                 .recoveryTimeSeconds(request.recoveryTimeSeconds())
-                .sessionType(request.sessionType())
+                .blockMethod(request.blockMethod())
+                .phase(ExercisePhase.PRINCIPAL)
                 .blockIndex(request.blockIndex())
                 .blockRecoveryTimeSeconds(request.blockRecoveryTimeSeconds())
                 .percentRm(request.percentRm())
@@ -140,6 +148,44 @@ public class ExerciseService {
         return toResponse(exercise);
     }
 
+    /**
+     * Le joueur valide TOUT son échauffement en une seule fois : on ne chronomètre pas
+     * l'échauffement exercice par exercice, seule l'enveloppe globale compte. Tant que
+     * l'échauffement n'est pas validé, l'écran athlète garde les ateliers verrouillés.
+     *
+     * Opération idempotente : revalider un échauffement déjà terminé ne change rien et
+     * ne renotifie pas le préparateur. Utile en cas de double-clic ou de renvoi après
+     * une coupure réseau.
+     */
+    @Transactional
+    public List<ExerciseResponse> completeWarmup(Long playerId, Long sessionId) {
+        requireWellnessSubmitted(playerId);
+
+        List<Exercise> warmup = exerciseRepository.findBySessionId(sessionId).stream()
+                .filter(e -> !e.isArchived())
+                .filter(e -> e.resolvedPhase() == ExercisePhase.ECHAUFFEMENT)
+                .toList();
+
+        if (warmup.isEmpty()) {
+            throw new ResourceNotFoundException("Aucun échauffement à valider pour cette séance.");
+        }
+        for (Exercise exercise : warmup) {
+            if (!exercise.getPlayer().getId().equals(playerId)) {
+                throw new ForbiddenOperationException("Cet échauffement n'est pas assigné à ce joueur.");
+            }
+        }
+
+        Instant now = Instant.now();
+        for (Exercise exercise : warmup) {
+            if (!exercise.isDone()) {
+                exercise.setDone(true);
+                exercise.setCompletedAt(now);
+                exerciseRepository.save(exercise);
+            }
+        }
+        return warmup.stream().map(this::toResponse).toList();
+    }
+
     /** Le préparateur retire un exercice de la séance d'un joueur (suppression logique : conserve l'historique). */
     @Transactional
     public void delete(Long coachId, Long exerciseId) {
@@ -173,7 +219,7 @@ public class ExerciseService {
         }
     }
 
-    /** Le préparateur corrige un exercice déjà envoyé (titre, séries, reps, vidéo, date). */
+    /** Le préparateur corrige un exercice déjà envoyé (titre, séries, reps, vidéo, cluster, consigne, date). */
     @Transactional
     public ExerciseResponse update(Long coachId, Long exerciseId, UpdateExerciseRequest request) {
         Exercise exercise = exerciseRepository.findById(exerciseId)
@@ -182,13 +228,19 @@ public class ExerciseService {
             throw new ForbiddenOperationException("Cet exercice ne fait pas partie de votre effectif.");
         }
         exercise.setTitle(request.title());
+        exercise.setReferenceExerciseName(blank(request.referenceExerciseName()));
         exercise.setSets(request.sets());
         exercise.setReps(request.reps());
         exercise.setTempo(request.tempo());
+        exercise.setRegime(request.regime());
+        exercise.setIsoHoldSeconds(request.isoHoldSeconds());
+        exercise.setRepsPerCluster(request.repsPerCluster());
+        exercise.setIntraRestSeconds(request.intraRestSeconds());
         exercise.setLoadKg(request.loadKg());
         exercise.setVideoUrl(request.videoUrl());
+        exercise.setConsigne(request.consigne());
         exercise.setRecoveryTimeSeconds(request.recoveryTimeSeconds());
-        exercise.setSessionType(request.sessionType());
+        exercise.setBlockMethod(request.blockMethod());
         exercise.setBlockIndex(request.blockIndex());
         exercise.setBlockRecoveryTimeSeconds(request.blockRecoveryTimeSeconds());
         exercise.setPercentRm(request.percentRm());
@@ -206,11 +258,23 @@ public class ExerciseService {
         }
     }
 
+    /** Normalise une chaîne vide en null — un referenceExerciseName vide ne doit jamais être stocké. */
+    private static String blank(String value) {
+        return (value == null || value.isBlank()) ? null : value.trim();
+    }
+
     private ExerciseResponse toResponse(Exercise e) {
         return new ExerciseResponse(
-                e.getId(), e.getTitle(), e.getSets(), e.getReps(), e.getTempo(), e.getLoadKg(), e.getVideoUrl(), e.getScheduledFor(),
+                e.getId(), e.getTitle(), e.getReferenceExerciseName(),
+                e.getSets(), e.getReps(), e.getTempo(),
+                e.getRegime(), e.getIsoHoldSeconds(),
+                e.getRepsPerCluster(), e.getIntraRestSeconds(),
+                e.getLoadKg(), e.getVideoUrl(), e.getConsigne(), e.getScheduledFor(),
                 e.isDone(), e.getPlayer().getId(), e.getCreatedAt(), e.getCompletedAt(),
-                e.getRecoveryTimeSeconds(), e.getSessionType(), e.getBlockIndex(), e.getBlockRecoveryTimeSeconds(),
+                e.getRecoveryTimeSeconds(),
+                e.resolvedMethod(),
+                e.resolvedPhase(), e.getWarmupDurationMinutes(),
+                e.getBlockIndex(), e.getBlockRecoveryTimeSeconds(),
                 e.getExerciseRpe(), e.getSessionId(), e.getSessionNumber(), e.getPercentRm(),
                 e.getLoadFeedback(), e.getLoadComment(), e.getOrderIndex()
         );

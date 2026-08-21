@@ -26,11 +26,25 @@ public class Program {
 
     private String description;
 
-    /** Type de séance choisi par le préparateur : ATELIER (repos entre chaque exercice) ou SUPERSET (repos uniquement en fin de bloc). */
+    /**
+     * OBSOLÈTE — la méthode est désormais portée par chaque bloc (ProgramBlock.blockMethod).
+     * Conservé nullable pour lire les programmes créés avant la bascule.
+     */
+    @Deprecated
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    private SessionType sessionType;
+
+    /**
+     * Durée totale de l'échauffement en minutes (ex. 15, 30). Null = pas d'échauffement prescrit.
+     * C'est une enveloppe de temps, pas la somme des exercices : le joueur voit le compte à rebours
+     * global et s'organise dedans.
+     */
+    private Integer warmupDurationMinutes;
+
+    /** Les exercices d'échauffement, dans l'ordre. Réalisés avant le premier bloc. */
+    @OneToMany(mappedBy = "program", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private SessionType sessionType = SessionType.ATELIER;
+    private List<WarmupExercise> warmupExercises = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "coach_id", nullable = false)

@@ -1,10 +1,13 @@
 package com.charge.backend.dto;
 
-import com.charge.backend.domain.SessionType;
+import com.charge.backend.domain.BlockMethod;
+import com.charge.backend.domain.ContractionRegime;
+import com.charge.backend.domain.ExercisePhase;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -13,56 +16,80 @@ public class ExerciseDtos {
 
     public record CreateExerciseRequest(
             @NotBlank String title,
-            Integer sets,
+            /** Nom EXACT de l'entrée de fiche servant à résoudre le 1RM. Null = pas de charge suggérée. */
+            String referenceExerciseName,
+            @Min(1) Integer sets,
             String reps,
             /** Tempo d'exécution au format 4 temps (ex. "3-1-1-0", "4-0-X-0"). */
             String tempo,
+            ContractionRegime regime,
+            @Min(1) Integer isoHoldSeconds,
+            @Min(1) Integer repsPerCluster,
+            @Min(1) Integer intraRestSeconds,
             /** Charge de travail en kilogrammes (ex. 60.0 pour 60 kg). */
             Double loadKg,
             String videoUrl,
+            @Size(max = 500) String consigne,
             LocalDate scheduledFor,
-            /** Temps de récupération (en secondes) après cet exercice, donné par le préparateur. */
-            Integer recoveryTimeSeconds,
-            /** Type de séance du jour : ATELIER ou SUPERSET, choisi par le préparateur (optionnel pour un exercice isolé). */
-            SessionType sessionType,
+            /** Temps de récupération (en secondes) entre deux séries de cet exercice. */
+            @Min(0) Integer recoveryTimeSeconds,
+            /** Méthode du bloc : SIMPLE, SUPERSET, CIRCUIT, CLUSTER, CONTRASTE. */
+            BlockMethod blockMethod,
             /** Numéro de l'atelier (bloc) auquel appartient cet exercice (optionnel pour un exercice isolé). */
             Integer blockIndex,
             /** Temps de récupération (en secondes) une fois l'atelier terminé. */
-            Integer blockRecoveryTimeSeconds,
+            @Min(0) Integer blockRecoveryTimeSeconds,
             /** Pourcentage du 1RM auquel le joueur doit travailler (ex. 75 pour 75%). */
             @Min(0) @Max(100) Integer percentRm
     ) {}
 
     public record UpdateExerciseRequest(
             @NotBlank String title,
-            Integer sets,
+            String referenceExerciseName,
+            @Min(1) Integer sets,
             String reps,
             String tempo,
+            ContractionRegime regime,
+            @Min(1) Integer isoHoldSeconds,
+            @Min(1) Integer repsPerCluster,
+            @Min(1) Integer intraRestSeconds,
             Double loadKg,
             String videoUrl,
+            @Size(max = 500) String consigne,
             LocalDate scheduledFor,
-            Integer recoveryTimeSeconds,
-            SessionType sessionType,
+            @Min(0) Integer recoveryTimeSeconds,
+            BlockMethod blockMethod,
             Integer blockIndex,
-            Integer blockRecoveryTimeSeconds,
+            @Min(0) Integer blockRecoveryTimeSeconds,
             @Min(0) @Max(100) Integer percentRm
     ) {}
 
     public record ExerciseResponse(
             Long id,
             String title,
+            String referenceExerciseName,
             Integer sets,
             String reps,
             String tempo,
+            ContractionRegime regime,
+            Integer isoHoldSeconds,
+            Integer repsPerCluster,
+            Integer intraRestSeconds,
             Double loadKg,
             String videoUrl,
+            String consigne,
             LocalDate scheduledFor,
             boolean done,
             Long playerId,
             Instant createdAt,
             Instant completedAt,
             Integer recoveryTimeSeconds,
-            SessionType sessionType,
+            /** Méthode effective du bloc (jamais null en sortie : SIMPLE par défaut). */
+            BlockMethod blockMethod,
+            /** ECHAUFFEMENT ou PRINCIPAL. */
+            ExercisePhase phase,
+            /** Durée totale de l'échauffement en minutes. Renseigné seulement si phase = ECHAUFFEMENT. */
+            Integer warmupDurationMinutes,
             Integer blockIndex,
             Integer blockRecoveryTimeSeconds,
             Integer exerciseRpe,
@@ -79,7 +106,7 @@ public class ExerciseDtos {
             @NotNull @Min(0) @Max(10) Integer rpe,
             /** TOO_HEAVY, PERFECT ou TOO_LIGHT — optionnel. */
             String loadFeedback,
-            @jakarta.validation.constraints.Size(max = 300) String loadComment
+            @Size(max = 300) String loadComment
     ) {}
 
     /** Le coach réordonne les exercices d'un atelier : liste des ID dans le nouvel ordre souhaité. */
