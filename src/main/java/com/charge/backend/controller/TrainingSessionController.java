@@ -65,4 +65,14 @@ public class TrainingSessionController {
     public List<com.charge.backend.dto.TrainingSessionDtos.AcwrHistoryPoint> acwrHistory(@PathVariable Long playerId) {
         return trainingSessionService.acwrHistoryForPlayer(CurrentUser.id(), playerId);
     }
+
+    /** Le préparateur définit ou corrige l'échauffement (lien vidéo + durée totale) d'une séance. */
+    @PatchMapping("/api/sessions/{sessionId}/warmup")
+    @PreAuthorize("hasRole('COACH')")
+    public SessionResponse updateWarmup(
+            @PathVariable Long sessionId,
+            @Valid @RequestBody com.charge.backend.dto.TrainingSessionDtos.UpdateWarmupRequest request
+    ) {
+        return trainingSessionService.updateWarmup(CurrentUser.id(), sessionId, request);
+    }
 }

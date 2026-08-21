@@ -114,6 +114,19 @@ public class TrainingSessionService {
         return toResponse(session);
     }
 
+    /** Le préparateur définit ou corrige l'échauffement (lien vidéo + durée totale) d'une séance d'un joueur de son effectif. */
+    @Transactional
+    public SessionResponse updateWarmup(Long coachId, Long sessionId, com.charge.backend.dto.TrainingSessionDtos.UpdateWarmupRequest request) {
+        TrainingSession session = trainingSessionRepository.findById(sessionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Séance introuvable : " + sessionId));
+        playerService.getPlayerOwnedByCoach(coachId, session.getPlayerId());
+
+        session.setWarmupVideoUrl(request.warmupVideoUrl());
+        session.setWarmupDurationMinutes(request.warmupDurationMinutes());
+        trainingSessionRepository.save(session);
+        return toResponse(session);
+    }
+
     private TrainingSession getOwned(Long playerId, Long sessionId) {
         TrainingSession session = trainingSessionRepository.findById(sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Séance introuvable : " + sessionId));
@@ -126,7 +139,8 @@ public class TrainingSessionService {
     private SessionResponse toResponse(TrainingSession s) {
         return new SessionResponse(
                 s.getId(), s.getSessionDate(), s.getSessionNumber(), s.getStatus().name(),
-                s.getRpe(), s.getDurationMinutes(), s.getTrainingLoad(), s.getComment(), s.getCompletedAt()
+                s.getRpe(), s.getDurationMinutes(), s.getTrainingLoad(), s.getComment(), s.getCompletedAt(),
+                s.getWarmupVideoUrl(), s.getWarmupDurationMinutes()
         );
     }
 }

@@ -48,6 +48,12 @@ public class TrainingSession {
     @Column(length = 500)
     private String comment;
 
+    /** Lien vidéo de l'échauffement à effectuer avant la séance, donné par le préparateur. */
+    private String warmupVideoUrl;
+
+    /** Durée totale de l'échauffement en minutes (ex. 15, 30, 45...), fixée par le préparateur. */
+    private Integer warmupDurationMinutes;
+
     private Instant completedAt;
 
     @Column(nullable = false, updatable = false)

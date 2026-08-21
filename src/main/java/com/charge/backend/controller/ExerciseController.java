@@ -73,6 +73,17 @@ public class ExerciseController {
         return exerciseService.submitExerciseRpe(CurrentUser.id(), exerciseId, request);
     }
 
+    /** Le préparateur supprime tout un atelier (bloc) d'exercices d'une séance en une fois. */
+    @DeleteMapping("/api/exercises/atelier")
+    @PreAuthorize("hasRole('COACH')")
+    public ResponseEntity<Void> deleteAtelier(
+            @RequestParam Long sessionId,
+            @RequestParam(required = false) Integer blockIndex
+    ) {
+        exerciseService.deleteAtelier(CurrentUser.id(), sessionId, blockIndex);
+        return ResponseEntity.noContent().build();
+    }
+
     /** Le préparateur réordonne les exercices d'un atelier. */
     @PatchMapping("/api/exercises/reorder")
     @PreAuthorize("hasRole('COACH')")

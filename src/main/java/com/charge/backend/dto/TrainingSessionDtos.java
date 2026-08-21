@@ -25,7 +25,15 @@ public class TrainingSessionDtos {
             Integer durationMinutes,
             Integer trainingLoad,
             String comment,
-            Instant completedAt
+            Instant completedAt,
+            String warmupVideoUrl,
+            Integer warmupDurationMinutes
+    ) {}
+
+    /** Le préparateur définit ou corrige l'échauffement (vidéo + durée totale) d'une séance. */
+    public record UpdateWarmupRequest(
+            String warmupVideoUrl,
+            @Min(15) @Max(180) Integer warmupDurationMinutes
     ) {}
 
     /** Ratio de charge aiguë (7 j) / chronique (28 j). Zone : LOW, OPTIMAL, ELEVATED, HIGH_RISK, INSUFFICIENT_DATA. */

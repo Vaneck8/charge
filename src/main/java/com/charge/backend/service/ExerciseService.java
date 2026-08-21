@@ -152,6 +152,27 @@ public class ExerciseService {
         exerciseRepository.save(exercise);
     }
 
+    /** Le préparateur supprime tout un atelier (bloc) d'exercices d'une séance en une seule fois. */
+    @Transactional
+    public void deleteAtelier(Long coachId, Long sessionId, Integer blockIndex) {
+        List<Exercise> exercises = exerciseRepository.findBySessionId(sessionId).stream()
+                .filter(e -> !e.isArchived())
+                .filter(e -> java.util.Objects.equals(e.getBlockIndex(), blockIndex))
+                .toList();
+        if (exercises.isEmpty()) {
+            throw new ResourceNotFoundException("Atelier introuvable ou déjà vide.");
+        }
+        for (Exercise exercise : exercises) {
+            if (exercise.getPlayer().getCoach() == null || !exercise.getPlayer().getCoach().getId().equals(coachId)) {
+                throw new ForbiddenOperationException("Cet atelier ne fait pas partie de votre effectif.");
+            }
+        }
+        for (Exercise exercise : exercises) {
+            exercise.setArchived(true);
+            exerciseRepository.save(exercise);
+        }
+    }
+
     /** Le préparateur corrige un exercice déjà envoyé (titre, séries, reps, vidéo, date). */
     @Transactional
     public ExerciseResponse update(Long coachId, Long exerciseId, UpdateExerciseRequest request) {
