@@ -11,14 +11,14 @@ import java.util.List;
  * Formule de Brzycki : 1RM = poids / (1.0278 - 0.0278 x répétitions)
  *
  * Le tableau de charges n'est plus indexé par un nombre de répétitions estimé :
- * il est exprimé en pourcentage du 1RM (100% à 0%, par palier de 5%). C'est ensuite
+ * il est exprimé en pourcentage du 1RM (100% à 50%, par palier de 5%). C'est ensuite
  * au préparateur de définir lui-même, pour chaque exercice, le nombre de répétitions
  * à réaliser sur le pourcentage choisi.
  */
 public final class RMCalculator {
 
     private static final double STEP_KG = 2.5;
-    private static final int MIN_PERCENTAGE = 0;
+    private static final int MIN_PERCENTAGE = 50;
     private static final int MAX_PERCENTAGE = 100;
     private static final int PERCENTAGE_STEP = 5;
 

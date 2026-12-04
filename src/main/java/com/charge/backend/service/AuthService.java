@@ -9,6 +9,7 @@ import com.charge.backend.repository.UserRepository;
 import com.charge.backend.security.JwtService;
 import com.charge.backend.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -21,6 +22,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class AuthService {
 
@@ -71,7 +73,12 @@ public class AuthService {
             userRepository.save(user);
 
             String resetLink = frontendUrl + "/reset-password?token=" + token;
-            emailService.sendPasswordResetEmail(user.getEmail(), resetLink);
+            try {
+                emailService.sendPasswordResetEmail(user.getEmail(), resetLink);
+            } catch (RuntimeException ex) {
+                // Réponse identique que le compte existe ou non : on journalise sans propager l'erreur.
+                log.error("Échec de l'envoi de l'email de réinitialisation", ex);
+            }
         });
         // Si l'email n'existe pas, on ne fait rien mais on ne le dit pas à l'appelant.
     }

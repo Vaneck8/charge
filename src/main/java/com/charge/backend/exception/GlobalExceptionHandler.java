@@ -1,5 +1,6 @@
 package com.charge.backend.exception;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -12,6 +13,7 @@ import org.springframework.security.core.AuthenticationException;
 import java.util.HashMap;
 import java.util.Map;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -63,14 +65,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {
-        // TEMPORAIRE POUR DEBUG - à retirer avant mise en prod définitive
-        String debugMessage = ex.getClass().getSimpleName() + ": " + ex.getMessage();
-        Throwable cause = ex.getCause();
-        if (cause != null) {
-            debugMessage += " | Cause: " + cause.getClass().getSimpleName() + ": " + cause.getMessage();
-        }
+        // Le détail technique reste dans les logs : on ne l'expose jamais au client.
+        log.error("Erreur interne non gérée", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ErrorResponse(500, "Internal Server Error", debugMessage));
+                .body(new ErrorResponse(500, "Internal Server Error", "Une erreur est survenue. Réessaie dans un instant."));
     }
 
     @ExceptionHandler(AuthenticationException.class)
