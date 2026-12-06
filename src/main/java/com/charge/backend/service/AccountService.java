@@ -2,6 +2,7 @@ package com.charge.backend.service;
 
 import com.charge.backend.domain.User;
 import com.charge.backend.dto.AccountDtos.ChangePasswordRequest;
+import com.charge.backend.dto.AccountDtos.ProfileResponse;
 import com.charge.backend.exception.ResourceNotFoundException;
 import com.charge.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,5 +30,17 @@ public class AccountService {
 
         user.setPassword(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
+    }
+
+    @Transactional(readOnly = true)
+    public ProfileResponse profile(Long userId) {
+        User u = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable : " + userId));
+        return new ProfileResponse(
+                u.getId(), u.getFullName(), u.getEmail(), u.getRole(), u.getPoste(), u.getInitials(),
+                u.getTeam() == null ? null : u.getTeam().getId(),
+                u.getTeam() == null ? null : u.getTeam().getName(),
+                u.getAvatarVersion()
+        );
     }
 }

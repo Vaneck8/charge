@@ -9,7 +9,8 @@ public class PlayerDtos {
             @NotBlank String fullName,
             @Email @NotBlank String email,
             @NotBlank String password,
-            String poste
+            String poste,
+            Long teamId
     ) {}
 
     public record PlayerResponse(
@@ -23,6 +24,10 @@ public class PlayerDtos {
             boolean rpeSubmittedToday,
             boolean hasActiveAlerts,
             Double acwrRatio,
-            String acwrZone
+            String acwrZone,
+            Long teamId,
+            String teamName,
+            String teamColor,
+            Long avatarVersion
     ) {}
 }

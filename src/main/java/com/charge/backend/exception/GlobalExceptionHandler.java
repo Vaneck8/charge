@@ -23,6 +23,12 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), "Not Found", ex.getMessage()));
     }
 
+    @ExceptionHandler(AssistantException.class)
+    public ResponseEntity<ErrorResponse> handleAssistant(AssistantException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .body(new ErrorResponse(ex.getStatus().value(), ex.getStatus().getReasonPhrase(), ex.getMessage()));
+    }
+
     @ExceptionHandler(WellnessRequiredException.class)
     public ResponseEntity<ErrorResponse> handleWellnessRequired(WellnessRequiredException ex) {
         return ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED)

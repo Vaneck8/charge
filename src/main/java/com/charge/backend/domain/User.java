@@ -42,6 +42,15 @@ public class User {
     @JoinColumn(name = "coach_id")
     private User coach;
 
+    /** Équipe du joueur (null = sans équipe). Toujours une équipe appartenant au préparateur du joueur. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "team_id")
+    private Team team;
+
+    /** Horodatage (ms) de la dernière photo de profil ; null = pas de photo. Sert à invalider le cache côté client. */
+    @Column(name = "avatar_version")
+    private Long avatarVersion;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 

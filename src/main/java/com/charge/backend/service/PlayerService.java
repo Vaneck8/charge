@@ -14,7 +14,9 @@ import com.charge.backend.repository.GoalRepository;
 import com.charge.backend.repository.InjuryRepository;
 import com.charge.backend.repository.NotificationRepository;
 import com.charge.backend.repository.RpeEntryRepository;
+import com.charge.backend.repository.UserAvatarRepository;
 import com.charge.backend.repository.UserRepository;
+import com.charge.backend.domain.Team;
 import com.charge.backend.repository.WellnessEntryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -38,6 +40,8 @@ public class PlayerService {
     private final InjuryRepository injuryRepository;
     private final GoalRepository goalRepository;
     private final NotificationRepository notificationRepository;
+    private final UserAvatarRepository userAvatarRepository;
+    private final TeamService teamService;
     private final AlertService alertService;
     private final PasswordEncoder passwordEncoder;
 
@@ -47,6 +51,7 @@ public class PlayerService {
             throw new IllegalArgumentException("Un compte existe déjà avec cet email.");
         }
         User coach = getCoach(coachId);
+        Team team = request.teamId() == null ? null : teamService.getOwned(coachId, request.teamId());
         User player = User.builder()
                 .fullName(request.fullName())
                 .email(request.email())
@@ -54,17 +59,29 @@ public class PlayerService {
                 .role(Role.PLAYER)
                 .poste(request.poste())
                 .coach(coach)
+                .team(team)
                 .build();
         userRepository.save(player);
         return toResponse(player);
     }
 
-    public List<PlayerResponse> listPlayers(Long coachId) {
+    @Transactional(readOnly = true)
+    public List<PlayerResponse> listPlayers(Long coachId, Long teamId) {
         return userRepository.findByCoachIdAndRole(coachId, Role.PLAYER).stream()
+                .filter(p -> teamId == null || (p.getTeam() != null && teamId.equals(p.getTeam().getId())))
                 .map(this::toResponse)
                 .toList();
     }
 
+    @Transactional
+    public PlayerResponse assignTeam(Long coachId, Long playerId, Long teamId) {
+        User player = getPlayerOwnedByCoach(coachId, playerId);
+        player.setTeam(teamId == null ? null : teamService.getOwned(coachId, teamId));
+        userRepository.save(player);
+        return toResponse(player);
+    }
+
+    @Transactional(readOnly = true)
     public PlayerResponse getPlayer(Long coachId, Long playerId) {
         User player = getPlayerOwnedByCoach(coachId, playerId);
         return toResponse(player);
@@ -90,6 +107,9 @@ public class PlayerService {
         trainingSessionRepository.deleteByPlayerId(playerId);
         injuryRepository.deleteByPlayerId(playerId);
         goalRepository.deleteByPlayerId(playerId);
+        if (userAvatarRepository.existsById(playerId)) {
+            userAvatarRepository.deleteById(playerId);
+        }
         userRepository.delete(player);
     }
 
@@ -137,7 +157,11 @@ public class PlayerService {
 
         return new PlayerResponse(
                 player.getId(), player.getFullName(), player.getPoste(), player.getInitials(), done, total,
-                wellnessToday, rpeToday, alerts, acwr.ratio(), acwr.zone()
+                wellnessToday, rpeToday, alerts, acwr.ratio(), acwr.zone(),
+                player.getTeam() == null ? null : player.getTeam().getId(),
+                player.getTeam() == null ? null : player.getTeam().getName(),
+                player.getTeam() == null ? null : player.getTeam().getColor(),
+                player.getAvatarVersion()
         );
     }
 }
