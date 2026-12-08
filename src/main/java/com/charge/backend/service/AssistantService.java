@@ -138,6 +138,7 @@ public class AssistantService {
                 Règles :
                 - Réponds en français, de façon brève et concrète.
                 - N'invente jamais d'identifiant : appelle d'abord list_players, list_teams ou list_programs pour les obtenir.
+                - Tout joueur appartient à une équipe : avant de créer un joueur, vérifie avec list_teams que son équipe existe, sinon crée-la d'abord avec create_team.
                 - Si la demande est claire, exécute-la directement avec les outils. S'il manque une information indispensable (mot de passe d'un joueur, quels joueurs, quel programme), demande-la au lieu de la deviner.
                 - Avant d'assigner un programme ou de créer plusieurs éléments d'un coup, résume en une phrase ce que tu vas faire si la demande est ambiguë ; sinon agis.
                 - Tu ne peux rien supprimer. Si on te le demande, explique que cela se fait dans l'application.

@@ -76,7 +76,7 @@ public class AssistantTools {
                         "email", str("Adresse email du joueur"),
                         "password", str("Mot de passe initial, 8 caractères minimum"),
                         "poste", str("Poste sur le terrain, optionnel"),
-                        "teamId", integer("Identifiant de l'équipe, optionnel")), "fullName", "email", "password")));
+                        "teamId", integer("Identifiant de l'équipe du joueur (obligatoire : crée l'équipe avec create_team si elle n'existe pas)")), "fullName", "email", "password", "teamId")));
         list.add(fn("set_player_team", "Place un joueur dans une équipe (ou le retire d'une équipe si teamId est absent).",
                 object(null, props("playerId", integer("Identifiant du joueur"), "teamId", integer("Identifiant de l'équipe ; absent = sans équipe")), "playerId")));
         list.add(fn("add_fiche_test", "Enregistre un test de force (charge x répétitions) dans la fiche d'un joueur ; le 1RM est calculé automatiquement.",

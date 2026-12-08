@@ -51,7 +51,10 @@ public class PlayerService {
             throw new IllegalArgumentException("Un compte existe déjà avec cet email.");
         }
         User coach = getCoach(coachId);
-        Team team = request.teamId() == null ? null : teamService.getOwned(coachId, request.teamId());
+        if (request.teamId() == null) {
+            throw new IllegalArgumentException("Choisis l'équipe du joueur. Crée d'abord l'équipe si elle n'existe pas encore.");
+        }
+        Team team = teamService.getOwned(coachId, request.teamId());
         User player = User.builder()
                 .fullName(request.fullName())
                 .email(request.email())
